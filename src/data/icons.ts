@@ -3,6 +3,7 @@ import {
   siC,
   siChartdotjs,
   siCisco,
+  siCloudflare,
   siCss,
   siExpress,
   siFigma,
@@ -12,10 +13,12 @@ import {
   siJavascript,
   siLeaflet,
   siMysql,
+  siNodedotjs,
   siNextdotjs,
   siObsstudio,
   siPhp,
   siPostgresql,
+  siPuppeteer,
   siPython,
   siReact,
   siSupabase,
@@ -57,6 +60,35 @@ export const icons = {
   mysql: siMysql.path,
   postgresql: siPostgresql.path,
   supabase: siSupabase.path,
+  // Used only by the project stacks (see stackIcons below), not in the skills section.
+  nodejs: siNodedotjs.path,
+  puppeteer: siPuppeteer.path,
+  cloudflare: siCloudflare.path,
 } as const;
 
 export type IconName = keyof typeof icons;
+
+// The logo for a technology named in a project's `stack`, when there is one.
+export const stackIcons: Record<string, IconName> = {
+  JavaScript: 'javascript',
+  HTML: 'html',
+  CSS: 'css',
+  PHP: 'php',
+  PowerShell: 'powershell',
+  React: 'react',
+  'Vue 3': 'vue',
+  'Vue Router': 'vue',
+  Express: 'express',
+  'Tailwind CSS': 'tailwind',
+  'Chart.js': 'chartjs',
+  Leaflet: 'leaflet',
+  Vite: 'vite',
+  Figma: 'figma',
+  Vercel: 'vercel',
+  'OBS Studio': 'obs',
+  MySQL: 'mysql',
+  Supabase: 'supabase',
+  'Node.js': 'nodejs',
+  Puppeteer: 'puppeteer',
+  'Cloudflare Turnstile': 'cloudflare',
+};

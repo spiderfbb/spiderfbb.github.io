@@ -1,293 +1,379 @@
 ---
 import { profile } from '../data/profile';
 
+// The bar across the top: the brand, the numbered section links with one indicator that slides
+// to the current (and hovered) link, the résumé, and a thin ember line showing how far down the
+// page you are. On phones the links open as a full-screen index.
 interface Props {
   hasActivities?: boolean;
 }
 
-const { hasActivities = true } = Astro.props;
-
+const { hasActivities = false } = Astro.props;
+const base = import.meta.env.BASE_URL;
 const links = [
-  { href: '/#about', label: 'About', id: 'about' },
-  { href: '/#projects', label: 'Projects', id: 'projects' },
-  { href: '/#skills', label: 'Skills', id: 'skills' },
-  ...(hasActivities ? [{ href: '/#activities', label: 'Activities', id: 'activities' }] : []),
-  { href: '/#contact', label: 'Contact', id: 'contact' },
-];
+  { id: 'about', label: 'About' },
+  { id: 'projects', label: 'Work' },
+  { id: 'skills', label: 'Skills' },
+  ...(hasActivities ? [{ id: 'activities', label: 'Activities' }] : []),
+  { id: 'contact', label: 'Contact' },
+].map((link, i) => ({ ...link, n: String(i + 1).padStart(2, '0'), href: `${base}#${link.id}` }));
 ---
 
 <header class="nav no-print" data-nav>
-  <div class="nav__wrap">
-    <div class="nav__bar glass" data-glass>
-      <a class="nav__brand" href="/" title="Back to the top of the home page">
-        <span class="nav__mark" aria-hidden="true"></span>
-        <span class="nav__name">{profile.name}</span>
+  <div class="nav__bar">
+    <a class="nav__brand" href={base} title="Back to the top of the home page">
+      <span class="nav__mark" aria-hidden="true"></span>
+      <span class="nav__name">{profile.name}</span>
+      <span class="nav__role mono">IT student / Web dev</span>
+    </a>
+
+    <nav class="nav__links" aria-label="Sections">
+      <ul role="list">
+        {
+          links.map((link) => (
+            <li>
+              <a href={link.href} data-nav-link={link.id} title={`Go to ${link.label}`}>
+                <span class="nav__n">{link.n}</span>
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <span class="nav__indicator" aria-hidden="true" data-nav-indicator></span>
+    </nav>
+
+    <div class="nav__end">
+      <a class="nav__resume mono" href={profile.resume} download={profile.resumeFile} title="Download my résumé as a PDF">
+        Résumé
+        <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v9M3 7l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>
       </a>
-
-      <nav class="nav__menu" id="nav-menu" aria-label="Main">
-        <span class="nav__indicator" aria-hidden="true" data-nav-indicator></span>
-        <ul role="list">
-          {
-            links.map((link) => (
-              <li>
-                <a href={link.href} data-nav-link={link.id} title={`Go to ${link.label}`}>
-                  {link.label}
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-      </nav>
-
-      <div class="nav__actions">
-        <a class="button button--sm nav__resume" href={profile.resume} download={profile.resumeFile} title="Download my résumé as a PDF">Résumé</a>
-        <button class="nav__burger" type="button" aria-expanded="false" aria-controls="nav-menu" title="Open the menu" data-nav-toggle>
-          <span class="visually-hidden">Menu</span>
-          <span class="nav__burger-lines" aria-hidden="true"></span>
-        </button>
-      </div>
+      <button class="nav__toggle mono" type="button" aria-expanded="false" aria-controls="nav-index" title="Open the menu" data-nav-toggle>
+        <span class="nav__toggle-text" data-open-text="Close">Menu</span>
+        <span class="nav__burger" aria-hidden="true"><i></i><i></i></span>
+      </button>
     </div>
   </div>
+  <span class="nav__progress" aria-hidden="true" data-nav-progress></span>
+
+  <!-- Phones: the full-screen index. -->
+  <div class="nav__index" id="nav-index" data-nav-index>
+    <nav class="container nav__index-inner" aria-label="Sections">
+      <p class="mono soft">Index</p>
+      <ol class="nav__index-list" role="list">
+        {
+          links.map((link, i) => (
+            <li style={`--i:${i}`}>
+              <a href={link.href} data-nav-link={link.id} title={`Go to ${link.label}`}>
+                <span class="mono">{link.n}</span>
+                <span class="cond">{link.label}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+      <div class="nav__index-foot">
+        <a class="btn btn--solid" href={profile.resume} download={profile.resumeFile} title="Download my résumé as a PDF">
+          Download résumé
+          <svg class="arrow-d" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v9M3 7l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>
+        </a>
+        <p class="mono soft">{profile.location}<br />{profile.coordinates}</p>
+      </div>
+    </nav>
+  </div>
 </header>
-<div class="nav-spacer" aria-hidden="true"></div>
 
 <style>
   .nav {
-    position: fixed;
-    top: var(--nav-top);
-    left: 0;
-    right: 0;
+    position: sticky;
+    top: 0;
     z-index: 50;
-    pointer-events: none;
+    height: var(--nav-h);
   }
-  .nav-spacer {
-    height: calc(var(--nav-top) + var(--nav-h));
-  }
-  .nav__wrap {
-    width: min(var(--container) + 24px, 100% - 2 * var(--m) + 24px);
-    margin-inline: auto;
-  }
-  /* Brand on the left, links in the centre, Résumé on the right. */
   .nav__bar {
+    position: relative;
+    z-index: 2;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
-    column-gap: 20px;
-    height: var(--nav-h);
-    padding: 0 12px;
-    border-radius: 999px;
-    pointer-events: auto;
-    transition: background-color 400ms ease, box-shadow 400ms ease;
+    gap: 24px;
+    height: 100%;
+    /* The bar runs the full width; its contents line up with the page's column. */
+    padding-inline: max(var(--m), (100% - var(--container)) / 2);
+    transition: background-color 400ms ease, border-color 400ms ease;
+    border-bottom: 1px solid transparent;
   }
   .nav[data-scrolled] .nav__bar {
-    --glass-bg: color-mix(in srgb, var(--ground) 62%, transparent);
+    background: rgba(5, 5, 5, 0.82);
+    border-bottom-color: var(--line);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
   }
+  .nav[data-open] .nav__bar {
+    background: transparent;
+    border-bottom-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* ---- Brand ---- */
   .nav__brand {
-    position: relative;
-    z-index: 1;
     display: inline-flex;
     align-items: center;
     gap: 12px;
-    grid-column: 1;
     justify-self: start;
+    min-height: 44px;
     text-decoration: none;
-    font-weight: 500;
   }
-  /* Same typeface as the nav links. */
+  .nav__mark {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--ink);
+    transition: transform 500ms var(--ease-out);
+  }
   .nav__name {
-    font-size: var(--step-body);
+    font-size: var(--t-small);
     font-weight: 600;
-    line-height: 1;
     letter-spacing: -0.01em;
     white-space: nowrap;
   }
-  .nav__mark {
-    display: inline-grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: var(--ink);
-    color: var(--ground);
-    font-size: 0.8125rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
-  .nav__menu {
-    position: relative;
-    z-index: 1;
-    grid-column: 2;
-  }
-  .nav__menu ul {
-    display: flex;
-    gap: 2px;
-  }
-  .nav__menu a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 40px;
-    padding: 0 16px;
-    border-radius: 999px;
+  .nav__role {
+    padding-left: 12px;
+    border-left: 1px solid var(--line-2);
     color: var(--soft);
-    font-size: var(--step-small);
-    text-decoration: none;
-    transition: background-color var(--t-hover) ease, color var(--t-hover) ease;
-  }
-  .nav__menu a[aria-current='true'] {
-    color: var(--ink);
-  }
-  .nav__menu ul {
-    position: relative;
-    z-index: 1;
-  }
-  /* One highlight that glides to the current section's link (and to the link under the pointer). */
-  .nav__indicator {
-    position: absolute;
-    top: 50%;
-    left: 0;
-    width: var(--w, 0px);
-    height: 40px;
-    border-radius: 999px;
-    background: var(--tone);
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--glass-rim) 35%, transparent);
-    opacity: var(--o, 0);
-    transform: translate(var(--x, 0px), -50%);
-    transition:
-      transform 550ms var(--ease-out),
-      width 550ms var(--ease-out),
-      opacity 300ms ease;
-    pointer-events: none;
+    white-space: nowrap;
   }
   @media (hover: hover) and (pointer: fine) {
-    .nav__menu a:hover {
+    .nav__brand:hover .nav__mark {
+      transform: scale(0.7);
+    }
+  }
+
+  /* ---- Section links ---- */
+  .nav__links {
+    position: relative;
+  }
+  .nav__links ul {
+    display: flex;
+    gap: 4px;
+  }
+  .nav__links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px;
+    color: var(--soft);
+    font-family: var(--f-mono);
+    font-size: var(--t-meta);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: color var(--t-hover) ease;
+  }
+  .nav__n {
+    color: var(--faint);
+    transition: color var(--t-hover) ease;
+  }
+  .nav__links a[aria-current='true'] {
+    color: var(--ink);
+  }
+  .nav__links a[aria-current='true'] .nav__n {
+    color: var(--ember);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .nav__links a:hover {
       color: var(--ink);
     }
   }
-  .nav__actions {
-    position: relative;
-    z-index: 1;
-    grid-column: 3;
-    justify-self: end;
+  /* The indicator: one line under the links that slides to the current or hovered one. */
+  .nav__indicator {
+    position: absolute;
+    left: 0;
+    bottom: 4px;
+    width: var(--w, 0);
+    height: 1px;
+    background: var(--ink);
+    opacity: var(--o, 0);
+    transform: translateX(var(--x, 0));
+    transition:
+      transform 500ms var(--ease-out),
+      width 500ms var(--ease-out),
+      opacity 300ms ease;
+  }
+
+  /* ---- Résumé and menu ---- */
+  .nav__end {
     display: flex;
+    justify-content: flex-end;
     align-items: center;
     gap: 8px;
   }
-  .nav__burger {
+  .nav__resume {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--line-2);
+    text-decoration: none;
+    transition: border-color var(--t-hover) ease, background-color var(--t-hover) ease, color var(--t-hover) ease;
+  }
+  .nav__resume svg {
+    transition: transform 300ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .nav__resume:hover {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: var(--black);
+    }
+    .nav__resume:hover svg {
+      transform: translateY(2px);
+    }
+  }
+  .nav__toggle {
     display: none;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border: 1.5px solid var(--tone-2);
-    border-radius: 50%;
-    background: transparent;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 4px 0 12px;
+    border: 0;
+    background: none;
     cursor: pointer;
   }
-  .nav__burger-lines,
-  .nav__burger-lines::before,
-  .nav__burger-lines::after {
-    display: block;
-    width: 16px;
-    height: 1.8px;
-    border-radius: 2px;
+  .nav__burger {
+    display: grid;
+    gap: 6px;
+    width: 22px;
+  }
+  .nav__burger i {
+    height: 1.5px;
     background: currentColor;
-    transition: transform 300ms var(--ease-out), opacity 200ms ease;
+    transition: transform 400ms var(--ease-out);
   }
-  .nav__burger-lines {
-    position: relative;
+  .nav[data-open] .nav__burger i:first-child {
+    transform: translateY(3.75px) rotate(45deg);
   }
-  .nav__burger-lines::before,
-  .nav__burger-lines::after {
-    content: '';
+  .nav[data-open] .nav__burger i:last-child {
+    transform: translateY(-3.75px) rotate(-45deg);
+  }
+
+  /* ---- How far down the page ---- */
+  .nav__progress {
     position: absolute;
     left: 0;
-  }
-  .nav__burger-lines::before {
-    top: -5px;
-  }
-  .nav__burger-lines::after {
-    top: 5px;
-  }
-  .nav[data-open] .nav__burger-lines {
-    background: transparent;
-  }
-  .nav[data-open] .nav__burger-lines::before {
-    transform: translateY(5px) rotate(45deg);
-  }
-  .nav[data-open] .nav__burger-lines::after {
-    transform: translateY(-5px) rotate(-45deg);
+    right: 0;
+    bottom: -1px;
+    z-index: 3;
+    height: 1px;
+    background: var(--ember);
+    transform: scaleX(var(--p, 0));
+    transform-origin: 0 50%;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .nav__bar {
-      animation: nav-in 900ms var(--ease-out) both;
-    }
+  /* ---- The phone index ---- */
+  .nav__index {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: none;
+    padding-top: var(--nav-h);
+    background: var(--black);
+    overflow-y: auto;
+    clip-path: inset(0 0 100% 0);
+    visibility: hidden;
+    transition:
+      clip-path 700ms var(--ease-in-out),
+      visibility 0s linear 700ms;
   }
-  @keyframes nav-in {
-    from {
-      opacity: 0;
-      transform: translateY(-16px) scale(0.98);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
+  .nav[data-open] .nav__index {
+    clip-path: inset(0 0 0 0);
+    visibility: visible;
+    transition:
+      clip-path 700ms var(--ease-in-out),
+      visibility 0s;
+  }
+  .nav__index-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-height: 100%;
+    padding-block: 32px 40px;
+  }
+  .nav__index-list {
+    border-top: 1px solid var(--line);
+  }
+  .nav__index-list li {
+    overflow: hidden;
+    border-bottom: 1px solid var(--line);
+  }
+  .nav__index-list a {
+    display: flex;
+    align-items: baseline;
+    gap: 20px;
+    padding-block: 14px 10px;
+    text-decoration: none;
+    transform: translateY(100%);
+    transition: transform 700ms var(--ease-out);
+    transition-delay: calc(200ms + var(--i) * 60ms);
+  }
+  .nav[data-open] .nav__index-list a {
+    transform: none;
+  }
+  .nav__index-list .mono {
+    color: var(--soft);
+  }
+  .nav__index-list a[aria-current='true'] .mono {
+    color: var(--ember);
+  }
+  .nav__index-list .cond {
+    font-size: var(--t-h2);
+  }
+  .nav__index-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-top: auto;
   }
 
+  @media (max-width: 1280px) {
+    .nav__role {
+      display: none;
+    }
+  }
   @media (max-width: 900px) {
-    .nav__name {
+    .nav__bar {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .nav__links,
+    .nav__resume {
       display: none;
     }
-    .nav__burger {
-      display: inline-grid;
+    .nav__toggle {
+      display: inline-flex;
     }
-    :global(.js) .nav__menu {
-      position: absolute;
-      grid-column: 1 / -1;
-      grid-row: 1;
-      top: calc(100% + 10px);
-      left: 0;
-      right: 0;
-      display: none;
-      padding: 10px;
-      border-radius: var(--radius-lg);
-      background: color-mix(in srgb, var(--ground) 78%, transparent);
-      -webkit-backdrop-filter: blur(20px) saturate(170%);
-      backdrop-filter: blur(20px) saturate(170%);
-      box-shadow:
-        inset 0 1px 0 color-mix(in srgb, var(--glass-rim) 60%, transparent),
-        0 0 0 1px var(--line),
-        var(--glass-shadow);
-    }
-    :global(.js) .nav[data-open] .nav__menu {
+    .nav__index {
       display: block;
     }
-    :global(.js) .nav__menu ul {
-      flex-direction: column;
+  }
+  /* A phone held sideways: the four links in two columns, all in view. */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .nav__index-inner {
+      gap: 16px;
+      padding-block: 8px 20px;
     }
-    :global(.js) .nav__menu a {
-      width: 100%;
-      min-height: 48px;
-      border-radius: 14px;
-      font-size: var(--step-body);
+    .nav__index-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 32px;
     }
-    /* In the stacked phone menu the current link gets its own fill instead of the sliding pill. */
-    .nav__indicator {
-      display: none;
-    }
-    .nav__menu a[aria-current='true'] {
-      background: var(--tone);
-    }
-    /* Without scripts the links simply wrap inside the bar. */
-    :global(html:not(.js)) .nav__bar {
-      display: flex;
-      flex-wrap: wrap;
-      height: auto;
-      padding-block: 10px;
-      border-radius: var(--radius-lg);
-    }
-    :global(html:not(.js)) .nav__burger {
-      display: none;
+    .nav__index-list .cond {
+      font-size: var(--t-h3);
     }
   }
 </style>
@@ -296,16 +382,20 @@ const links = [
   const nav = document.querySelector<HTMLElement>('[data-nav]');
   if (nav) {
     const toggle = nav.querySelector<HTMLButtonElement>('[data-nav-toggle]');
+    const toggleText = toggle?.querySelector<HTMLElement>('.nav__toggle-text');
     const setOpen = (open: boolean) => {
       nav.toggleAttribute('data-open', open);
       toggle?.setAttribute('aria-expanded', String(open));
       if (toggle) toggle.title = open ? 'Close the menu' : 'Open the menu';
+      if (toggleText) toggleText.textContent = open ? 'Close' : 'Menu';
+      document.documentElement.style.overflow = open ? 'hidden' : '';
     };
     toggle?.addEventListener('click', () => setOpen(!nav.hasAttribute('data-open')));
-    nav.querySelectorAll('.nav__menu a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
-    document.addEventListener('keydown', (e) => e.key === 'Escape' && setOpen(false));
+    nav.querySelectorAll('[data-nav-index] a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+    document.addEventListener('keydown', (e) => e.key === 'Escape' && nav.hasAttribute('data-open') && setOpen(false));
+    matchMedia('(min-width: 901px)').addEventListener('change', (e) => e.matches && setOpen(false));
 
-    // On the home page the logo and name glide back to the top instead of reloading the page.
+    // On the home page the brand glides back to the top instead of reloading the page.
     nav.querySelector('.nav__brand')?.addEventListener('click', (e) => {
       if (location.pathname !== import.meta.env.BASE_URL) return;
       e.preventDefault();
@@ -315,26 +405,30 @@ const links = [
       if (location.hash) history.replaceState(null, '', location.pathname);
     });
 
-    // The glass gets denser once the page scrolls under it.
-    const onScroll = () => nav.toggleAttribute('data-scrolled', window.scrollY > 8);
+    // The bar gets its background once the page scrolls under it; the ember line tracks progress.
+    const progress = nav.querySelector<HTMLElement>('[data-nav-progress]');
+    let queued = false;
+    const onScroll = () => {
+      queued = false;
+      nav.toggleAttribute('data-scrolled', window.scrollY > 8);
+      const max = document.documentElement.scrollHeight - innerHeight;
+      progress?.style.setProperty('--p', String(max > 0 ? Math.min(1, scrollY / max) : 0));
+    };
     onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(onScroll);
+      },
+      { passive: true },
+    );
 
-    // Light catches the glass where the pointer is.
-    const glass = nav.querySelector<HTMLElement>('[data-glass]');
-    if (glass && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-      glass.addEventListener('pointermove', (e) => {
-        const r = glass.getBoundingClientRect();
-        glass.style.setProperty('--mx', `${e.clientX - r.left}px`);
-        glass.style.setProperty('--my', `${e.clientY - r.top}px`);
-        glass.style.setProperty('--glow', '1');
-      });
-      glass.addEventListener('pointerleave', () => glass.style.setProperty('--glow', '0.6'));
-    }
-
-    // Highlight the link of the section currently in view (home page only). One indicator glides
-    // between links: to the current section's link, and to whichever link the pointer is over.
+    // The link of the section in view is current (home page only). One indicator glides between
+    // the desktop links: to the current section's link, and to whichever link the pointer is over.
     const links = [...nav.querySelectorAll<HTMLAnchorElement>('[data-nav-link]')];
+    const barLinks = [...nav.querySelectorAll<HTMLAnchorElement>('.nav__links [data-nav-link]')];
     const indicator = nav.querySelector<HTMLElement>('[data-nav-indicator]');
     let current: HTMLAnchorElement | undefined;
 
@@ -344,26 +438,27 @@ const links = [
         indicator.style.setProperty('--o', '0');
         return;
       }
-      indicator.style.setProperty('--x', `${link.offsetLeft}px`);
-      indicator.style.setProperty('--w', `${link.offsetWidth}px`);
+      const li = link.parentElement as HTMLElement;
+      indicator.style.setProperty('--x', `${li.offsetLeft + 14}px`);
+      indicator.style.setProperty('--w', `${link.offsetWidth - 28}px`);
       indicator.style.setProperty('--o', '1');
     };
     const setCurrent = (id?: string) => {
-      current = links.find((link) => link.dataset.navLink === id);
-      links.forEach((link) => link.setAttribute('aria-current', String(link === current)));
+      current = barLinks.find((link) => link.dataset.navLink === id);
+      links.forEach((link) => link.setAttribute('aria-current', String(!!id && link.dataset.navLink === id)));
       moveTo(current);
     };
 
-    links.forEach((link) => {
+    barLinks.forEach((link) => {
       link.addEventListener('pointerenter', () => moveTo(link));
       link.addEventListener('focus', () => moveTo(link));
       link.addEventListener('blur', () => moveTo(current));
     });
-    nav.querySelector('.nav__menu ul')?.addEventListener('pointerleave', () => moveTo(current));
+    nav.querySelector('.nav__links ul')?.addEventListener('pointerleave', () => moveTo(current));
     window.addEventListener('resize', () => moveTo(current));
     document.fonts?.ready.then(() => moveTo(current));
 
-    const sections = links
+    const sections = barLinks
       .map((link) => document.getElementById(link.dataset.navLink ?? ''))
       .filter((el): el is HTMLElement => !!el);
     if (sections.length && 'IntersectionObserver' in window) {

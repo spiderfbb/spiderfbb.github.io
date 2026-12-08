@@ -1,0 +1,144 @@
+---
+// A custom cursor for mouse and trackpad users: an ember dot that tracks the pointer exactly and a
+// ring that trails it. Over links and buttons the ring opens; over elements with data-cursor="…"
+// it shows that word ("View", "Open"). Touch screens and reduced motion keep the normal cursor.
+---
+
+<div class="cursor" aria-hidden="true" data-cursor-root hidden>
+  <span class="cursor__ring"><span class="cursor__label mono" data-cursor-label></span></span>
+  <span class="cursor__dot"></span>
+</div>
+
+<style>
+  .cursor {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+  }
+  .cursor[hidden] {
+    display: none;
+  }
+  .cursor__dot,
+  .cursor__ring {
+    position: absolute;
+    top: 0;
+    left: 0;
+    will-change: transform;
+  }
+  .cursor__dot {
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    border-radius: 50%;
+    background: var(--ember);
+    transform: translate3d(var(--x, -100px), var(--y, -100px), 0);
+  }
+  .cursor__ring {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    margin: -18px 0 0 -18px;
+    border: 1px solid rgba(241, 239, 233, 0.45);
+    border-radius: 50%;
+    transform: translate3d(var(--rx, -100px), var(--ry, -100px), 0) scale(var(--s, 1));
+    transition:
+      width 350ms var(--ease-out),
+      height 350ms var(--ease-out),
+      margin 350ms var(--ease-out),
+      background-color 350ms var(--ease-out),
+      border-color 350ms var(--ease-out),
+      opacity 250ms ease;
+  }
+  .cursor__label {
+    opacity: 0;
+    color: var(--black);
+    font-weight: 500;
+    transition: opacity 200ms ease;
+  }
+  .cursor[data-state='link'] .cursor__ring {
+    width: 56px;
+    height: 56px;
+    margin: -28px 0 0 -28px;
+    border-color: var(--ink);
+  }
+  .cursor[data-state='label'] .cursor__ring {
+    width: 84px;
+    height: 84px;
+    margin: -42px 0 0 -42px;
+    border-color: var(--ink);
+    background: var(--ink);
+  }
+  .cursor[data-state='label'] .cursor__label {
+    opacity: 1;
+  }
+  .cursor[data-state='label'] .cursor__dot,
+  .cursor[data-state='text'] .cursor__ring {
+    opacity: 0;
+  }
+  .cursor[data-down] .cursor__ring {
+    --s: 0.85;
+  }
+  .cursor[data-away] {
+    opacity: 0;
+  }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-cursor-root]');
+  const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  if (root && fine.matches && !still.matches) {
+    const label = root.querySelector<HTMLElement>('[data-cursor-label]');
+    let x = -100;
+    let y = -100;
+    let rx = x;
+    let ry = y;
+    let running = false;
+
+    const tick = () => {
+      rx += (x - rx) * 0.2;
+      ry += (y - ry) * 0.2;
+      root.style.setProperty('--rx', `${rx}px`);
+      root.style.setProperty('--ry', `${ry}px`);
+      if (Math.abs(x - rx) > 0.1 || Math.abs(y - ry) > 0.1) requestAnimationFrame(tick);
+      else running = false;
+    };
+
+    document.addEventListener('pointermove', (event) => {
+      if (event.pointerType !== 'mouse') return;
+      if (root.hidden) {
+        root.hidden = false;
+        document.documentElement.classList.add('has-cursor');
+        rx = event.clientX;
+        ry = event.clientY;
+      }
+      x = event.clientX;
+      y = event.clientY;
+      root.style.setProperty('--x', `${x}px`);
+      root.style.setProperty('--y', `${y}px`);
+      root.removeAttribute('data-away');
+      if (!running) {
+        running = true;
+        requestAnimationFrame(tick);
+      }
+
+      const target = event.target instanceof Element ? event.target : null;
+      const labelled = target?.closest<HTMLElement>('[data-cursor]');
+      if (labelled?.dataset.cursor) {
+        root.dataset.state = 'label';
+        if (label) label.textContent = labelled.dataset.cursor;
+      } else if (target?.closest('input, textarea')) {
+        root.dataset.state = 'text';
+      } else if (target?.closest('a, button, [role="button"], label')) {
+        root.dataset.state = 'link';
+      } else {
+        delete root.dataset.state;
+      }
+    });
+    document.addEventListener('pointerdown', () => root.setAttribute('data-down', ''));
+    document.addEventListener('pointerup', () => root.removeAttribute('data-down'));
+    document.documentElement.addEventListener('pointerleave', () => root.setAttribute('data-away', ''));
+  }
+</script>

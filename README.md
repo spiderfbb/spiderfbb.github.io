@@ -28,10 +28,12 @@ src/
   content/projects/       One Markdown file per project, plus its screenshots in images/<project>/
   content/activities.json Organizations, seminars, certifications and competitions
   components/             The page sections (Navbar, Hero, About, Projects, Skills, Activities,
-                          Contact, Footer) and small parts (Backdrop, ProjectCard, ContactForm)
-  layouts/Base.astro      The HTML shell: SEO and link-preview tags, fonts
+                          Contact, Footer) and small parts (Slate, the numbered section opener;
+                          ProjectShowcase; ContactForm; Backdrop; Cursor)
+  layouts/Base.astro      The HTML shell: SEO and link-preview tags, fonts, the reveal animations, the clock
   pages/                  index (home), projects/[slug] (one page per project), 404
-  styles/global.css       Colours, type sizes, buttons, links, motion, the film-grain atmosphere
+  styles/global.css       The design system: colours, the four typefaces, type sizes, buttons, tags,
+                          motion, the film grain
   assets/                 Your photo (profile.jpg) and the display font source
 public/
   fonts/                  Eternalo, the display font, self-hosted
@@ -41,8 +43,8 @@ public/
 
 ## Keeping it up to date
 
-1. **`src/data/profile.ts`:** name, school, contact links, About text and skills. Keep them in line
-   with the résumé.
+1. **`src/data/profile.ts`:** name, school, contact links, About text, focus areas and skills (each
+   skill has a two-letter `code` for the Skills table). Keep them in line with the résumé.
 2. **Your photo:** `src/assets/profile.jpg`. The landing screen shows it on a tilted playing card.
 3. **`public/resume.pdf`:** your résumé, exported from `BALDANO-Frederick-CV-2026.docx` in this folder.
    After editing the Word file, save it as PDF over `public/resume.pdf`. `/resume` links to it too.
@@ -79,6 +81,11 @@ stack: [Laravel, MySQL, Tailwind CSS]
 areas: [backend, database] # any of: frontend, backend, database, design
 links: # optional
   demo: https://library-booking.example.com
+figures: # optional, up to 3 true numbers or short facts, shown large
+  - value: '12'
+    label: rooms booked online
+contribution: # optional, what you did on it, up to 4 lines
+  - Designed and built the booking API.
 screenshots: # 1 to 3 of the best ones; the first is the main image
   - src: ./images/library-booking/home.png
     alt: Describe what the screenshot shows
@@ -117,4 +124,5 @@ After deploying, update `site` in `astro.config.mjs` to the real address and dep
 
 ## Credits
 
-- Typeface: General Sans by Indian Type Foundry, from [Fontshare](https://www.fontshare.com/fonts/general-sans).
+- Typefaces: Eternalo (display, self-hosted), Archivo, Geist and Geist Mono (from Fontsource).
+- Logos: [Simple Icons](https://simpleicons.org) (CC0).

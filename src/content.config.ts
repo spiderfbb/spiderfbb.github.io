@@ -26,6 +26,13 @@ const projects = defineCollection({
           demo: z.url().optional(),
         })
         .default({}),
+      // Up to three true numbers or short facts, shown large: { value: '15', label: 'standby scenes' }.
+      figures: z
+        .array(z.object({ value: z.string(), label: z.string() }))
+        .max(3)
+        .default([]),
+      // What I did on it, one line each. Shown on the home page and the project page.
+      contribution: z.array(z.string()).max(4).default([]),
       // Only the best few: the first is the cover and the lead image, the rest the highlights.
       screenshots: z
         .array(z.object({ src: image(), alt: z.string() }))

@@ -1,10 +1,11 @@
 ---
 import '@fontsource-variable/geist/wght.css';
-import '@fontsource/instrument-serif/latin-400-italic.css';
+import '@fontsource-variable/archivo/wdth.css';
 import '@fontsource/geist-mono/latin-400.css';
 import '@fontsource/geist-mono/latin-500.css';
 import '../styles/global.css';
 import Backdrop from '../components/Backdrop.astro';
+import Cursor from '../components/Cursor.astro';
 import { profile } from '../data/profile';
 
 interface Props {
@@ -46,7 +47,7 @@ const person = {
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    <meta name="theme-color" content="#0b0b0c" />
+    <meta name="theme-color" content="#050505" />
     <meta name="generator" content={Astro.generator} />
 
     <meta property="og:type" content={type} />
@@ -62,9 +63,9 @@ const person = {
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
 
-    <!-- Runs before paint: turns on the motion states. -->
     <link rel="preload" href="/fonts/eternalo.woff2" as="font" type="font/woff2" crossorigin />
 
+    <!-- Runs before paint: turns on the motion states. -->
     <script is:inline>
       (() => {
         document.documentElement.classList.add('js');
@@ -73,27 +74,60 @@ const person = {
     <script type="application/ld+json" set:html={JSON.stringify(person)} />
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
+    <a class="skip-link" href="#main" title="Skip to the content">Skip to content</a>
     <Backdrop />
     <slot />
+    <Cursor />
     <script>
-      // Reveal each marked element once as it scrolls into view. Content is never left hidden.
-      const targets = document.querySelectorAll<HTMLElement>('[data-reveal]');
+      // The local time in Legazpi, wherever it is shown ([data-clock]). Without the script it reads UTC+8.
+      const clocks = document.querySelectorAll<HTMLTimeElement>('[data-clock]');
+      if (clocks.length) {
+        const format = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Manila',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        });
+        const tick = () => {
+          const now = new Date();
+          const text = `${format.format(now)} PHT`;
+          clocks.forEach((clock) => {
+            clock.textContent = text;
+            clock.dateTime = now.toISOString();
+          });
+        };
+        tick();
+        setInterval(tick, 1000);
+      }
+    </script>
+    <script>
+      // Reveal each marked element once as it scrolls into view: blocks rise ([data-reveal]),
+      // display lines slide out of a mask ([data-rise]) and pictures are wiped in ([data-wipe]).
+      // Content is never left hidden: without the observer, or if it misses, everything shows.
+      const targets = document.querySelectorAll<HTMLElement>('[data-reveal], [data-rise], [data-wipe]');
       const show = (el: Element) => el.classList.add('is-in');
       if (!('IntersectionObserver' in window)) {
         targets.forEach(show);
       } else {
+        // A wiped picture starts fully clipped, and a clipped element never counts as intersecting,
+        // so its parent is watched instead.
+        const watched = new Map<Element, HTMLElement[]>();
+        targets.forEach((el) => {
+          const key = el.hasAttribute('data-wipe') && el.parentElement ? el.parentElement : el;
+          watched.set(key, [...(watched.get(key) ?? []), el]);
+        });
         const io = new IntersectionObserver(
           (entries) => {
             for (const entry of entries) {
               if (!entry.isIntersecting) continue;
-              show(entry.target);
+              watched.get(entry.target)?.forEach(show);
               io.unobserve(entry.target);
             }
           },
-          { rootMargin: '0px 0px -10% 0px', threshold: 0.08 },
+          { rootMargin: '0px 0px -8% 0px', threshold: 0.05 },
         );
-        targets.forEach((el) => io.observe(el));
+        watched.forEach((_, key) => io.observe(key));
         window.addEventListener('load', () =>
           setTimeout(() => {
             targets.forEach((el) => {

@@ -12,17 +12,20 @@ import { getActivities, getProjects } from '../lib/content';
 
 const projects = await getProjects();
 const activities = await getActivities();
+const hasActivities = activities.length > 0;
+// Sections are numbered like the files of a dossier: § 01 / 04 and so on.
+const total = hasActivities ? 5 : 4;
 ---
 
 <Base>
-  <Navbar hasActivities={activities.length > 0} />
+  <Navbar hasActivities={hasActivities} />
   <main id="main">
     <Hero />
-    <About />
-    <Projects projects={projects} />
-    <Skills />
-    {activities.length > 0 && <Activities activities={activities} />}
-    <Contact />
+    <About n={1} total={total} />
+    <Projects projects={projects} n={2} total={total} />
+    <Skills n={3} total={total} />
+    {hasActivities && <Activities activities={activities} n={4} total={total} />}
+    <Contact n={total} total={total} />
   </main>
   <Footer />
 </Base>

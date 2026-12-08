@@ -10,6 +10,10 @@ stack: [Vue 3, Vue Router, Chart.js, Vite, Supabase, Cloudflare Turnstile, Verce
 areas: [frontend, backend, database, design]
 links:
   demo: https://costing-calculator-delta.vercel.app/
+contribution:
+  - Rebuilt a single-file calculator as a Vue 3 app with accounts, so the data follows the owner to any device.
+  - Designed the dashboard, the product editor and the profit projection screens.
+  - Locked every table and the photo bucket with Row Level Security, and guarded sign-in with Turnstile.
 screenshots:
   - src: ./images/perfume-costing/dashboard.png
     alt: Dashboard with the net profit per month, average margin, break-even point and a price build-up chart for each perfume

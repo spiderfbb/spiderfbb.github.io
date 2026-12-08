@@ -1,0 +1,513 @@
+---
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import { icons, stackIcons } from '../data/icons';
+
+// One project as a full feature: an oversized number and the title, a ruled row of facts, the
+// screenshot in a square frame with FIG. tabs that switch it, and beside it the summary, what I
+// did, the stack and the links; the key figures run across the foot. Every other project mirrors.
+interface Props {
+  project: CollectionEntry<'projects'>;
+  index: number;
+  total: number;
+}
+
+const { project, index, total } = Astro.props;
+const { title, kind, summary, client, role, team, year, ongoing, stack, links, screenshots, figures, contribution } =
+  project.data;
+const href = `/projects/${project.id}/`;
+const flip = index % 2 === 1;
+const num = String(index + 1).padStart(2, '0');
+const yearText = ongoing ? `${year} – now` : String(year);
+const address = links.demo ? new URL(links.demo).host : `${project.id} / ${kind.toLowerCase()}`;
+const id = `case-${project.id}`;
+const fig = (i: number) => `Fig. ${String(i + 1).padStart(2, '0')}`;
+const meta = [
+  { label: 'Year', value: yearText, live: ongoing },
+  { label: 'Client', value: client },
+  { label: 'Role', value: role },
+  ...(team ? [{ label: 'Team', value: team }] : []),
+];
+---
+
+<article class:list={['feature', { 'feature--flip': flip }]} id={id} aria-labelledby={`${id}-title`} data-case>
+  <header class="feature__head">
+    <span class="feature__num cond outline" aria-hidden="true" data-rise><span>{num}</span></span>
+    <div class="feature__heading">
+      <p class="mono soft" data-reveal>Case {num} / {String(total).padStart(2, '0')} — {kind}</p>
+      <h3 class="feature__title display silver silver--grain" id={`${id}-title`} data-rise style="--d:1"><span>{title}</span></h3>
+    </div>
+  </header>
+
+  <dl class="feature__meta" data-reveal style="--d:2">
+    {
+      meta.map((item) => (
+        <div>
+          <dt class="mono soft">{item.label}</dt>
+          <dd>
+            {item.live && <span class="live" aria-hidden="true" />}
+            {item.value}
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+
+  <div class="feature__body">
+    <div class="feature__media">
+      <a class="feature__frame" href={href} title={`Read how ${title} was built`} data-cursor="View" data-wipe>
+        <span class="feature__bar mono" aria-hidden="true">
+          <span data-fig>{fig(0)}</span>
+          <span class="feature__address">{address}</span>
+          <span>{screenshots.length > 1 ? `1 / ${screenshots.length}` : ''}</span>
+        </span>
+        <span class="feature__screens" id={`${id}-screens`}>
+          {
+            screenshots.map((shot, i) => (
+              <Image
+                class:list={['shot', 'feature__screen', { 'is-active': i === 0 }]}
+                src={shot.src}
+                alt={shot.alt}
+                aria-hidden={i === 0 ? undefined : 'true'}
+                widths={[640, 960, 1280, 1600]}
+                sizes="(min-width: 1320px) 760px, (min-width: 1000px) 58vw, 100vw"
+                quality={80}
+                format="webp"
+                loading={index === 0 && i === 0 ? 'eager' : 'lazy'}
+              />
+            ))
+          }
+        </span>
+      </a>
+      {
+        screenshots.length > 1 && (
+          <div class="feature__tabs" role="group" aria-label={`${title} screens`}>
+            {screenshots.map((shot, i) => (
+              <button
+                type="button"
+                class="feature__tab"
+                aria-controls={`${id}-screens`}
+                aria-pressed={i === 0 ? 'true' : 'false'}
+                title={`Show: ${shot.alt}`}
+                data-tab={i}
+              >
+                <span class="feature__thumb">
+                  <Image class="shot" src={shot.src} alt="" widths={[200, 400]} sizes="200px" quality={70} format="webp" loading="lazy" />
+                </span>
+                <span class="mono">{fig(i)}</span>
+                <span class="visually-hidden">: show screen {i + 1} of {screenshots.length}</span>
+              </button>
+            ))}
+          </div>
+        )
+      }
+      <p class="feature__caption small soft" aria-live="polite" data-caption>{screenshots[0].alt}</p>
+    </div>
+
+    <div class="feature__text">
+      <p class="feature__summary" data-reveal>{summary}</p>
+
+      {
+        contribution.length > 0 && (
+          <div class="feature__did" data-reveal style="--d:1">
+            <p class="mono soft">What I did</p>
+            <ol role="list">
+              {contribution.map((line, i) => (
+                <li>
+                  <span class="mono soft">{String(i + 1).padStart(2, '0')}</span>
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )
+      }
+
+      <div class="feature__built" data-reveal style="--d:2">
+        <p class="mono soft">Built with</p>
+        <ul class="feature__stack" role="list">
+          {
+            stack.map((tech) => {
+              const icon = stackIcons[tech];
+              return (
+                <li class="tag">
+                  {icon && (
+                    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
+                      <path d={icons[icon]} fill="url(#stack-silver)" />
+                    </svg>
+                  )}
+                  {tech}
+                </li>
+              );
+            })
+          }
+        </ul>
+      </div>
+
+      <div class="feature__actions" data-reveal style="--d:3">
+        <a class="btn btn--solid" href={href} title={`Read how ${title} was built`}>
+          Read the case study
+          <svg class="arrow-r" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>
+        </a>
+        {
+          links.demo && (
+            <a class="btn" href={links.demo} rel="noopener" target="_blank" title={`Open ${title} in a new tab`}>
+              Visit the live site
+              <svg class="arrow-ur" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 11L11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>
+            </a>
+          )
+        }
+      </div>
+    </div>
+  </div>
+
+  {
+    figures.length > 0 && (
+      <dl class="feature__figures">
+        {figures.map((figure, i) => (
+          <div data-reveal style={`--d:${i}`}>
+            <dt class="mono soft">{figure.label}</dt>
+            <dd class="cond">{figure.value}</dd>
+          </div>
+        ))}
+      </dl>
+    )
+  }
+</article>
+
+<style>
+  .feature {
+    scroll-margin-top: calc(var(--nav-h) + 24px);
+  }
+
+  /* ---- The heading: an outlined numeral beside the title ---- */
+  .feature__head {
+    display: flex;
+    align-items: flex-end;
+    gap: clamp(16px, 2.6vw, 44px);
+  }
+  .feature--flip .feature__head {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+  }
+  .feature__num {
+    flex: none;
+    font-size: var(--t-numeral);
+    padding: 0.04em 0.02em 0;
+  }
+  .feature__heading {
+    min-width: 0;
+    padding-bottom: 0.4em;
+  }
+  .feature__title {
+    margin-top: 12px;
+    padding: 0.08em 0.06em 0.06em 0;
+    font-size: var(--t-h2);
+    line-height: 0.9;
+  }
+
+  /* ---- The facts, as a ruled row ---- */
+  .feature__meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    margin-top: clamp(24px, 3vw, 40px);
+    border-block: 1px solid var(--line-2);
+  }
+  .feature__meta div {
+    padding: 14px 18px 16px 0;
+  }
+  .feature__meta div + div {
+    padding-left: 18px;
+    border-left: 1px solid var(--line);
+  }
+  .feature__meta dd {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 6px 0 0;
+    font-size: var(--t-small);
+    font-weight: 500;
+    line-height: 1.4;
+  }
+
+  /* ---- The screen and the words ---- */
+  .feature__body {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: start;
+    gap: 48px clamp(40px, 5vw, 88px);
+    margin-top: clamp(40px, 5vw, 72px);
+  }
+  .feature--flip .feature__media {
+    order: 2;
+  }
+  .feature__media {
+    position: sticky;
+    top: calc(var(--nav-h) + 24px);
+    min-width: 0;
+  }
+  .feature__frame {
+    display: block;
+    border: 1px solid var(--line-2);
+    background: var(--char-1);
+    text-decoration: none;
+  }
+  .feature__bar {
+    display: grid;
+    grid-template-columns: 6em minmax(0, 1fr) 6em;
+    align-items: center;
+    gap: 12px;
+    min-height: 38px;
+    padding-inline: 14px;
+    border-bottom: 1px solid var(--line-2);
+    color: var(--soft);
+  }
+  .feature__bar span:first-child {
+    color: var(--ink);
+  }
+  .feature__bar span:last-child {
+    text-align: right;
+  }
+  .feature__address {
+    overflow: hidden;
+    text-align: center;
+    text-overflow: ellipsis;
+    text-transform: none;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .feature__screens {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    background: var(--char-2);
+  }
+  .feature__screen {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top left;
+    opacity: 0;
+    transform: scale(1.04);
+    transition: opacity 500ms var(--ease-soft), transform 1400ms var(--ease-out);
+  }
+  .feature__screen.is-active {
+    opacity: 1;
+    transform: none;
+  }
+
+  .feature__tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .feature__tab {
+    display: grid;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    transition: transform var(--t-press) var(--ease-out);
+  }
+  .feature__thumb {
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    outline: 1px solid var(--line-2);
+    outline-offset: -1px;
+    background: var(--char-2);
+    opacity: 0.4;
+    transition: opacity var(--t-hover) ease, outline-color var(--t-hover) ease;
+  }
+  .feature__thumb :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top left;
+  }
+  .feature__tab .mono {
+    color: var(--soft);
+    transition: color var(--t-hover) ease;
+  }
+  .feature__tab[aria-pressed='true'] .feature__thumb {
+    opacity: 1;
+    outline-color: var(--ink);
+  }
+  .feature__tab[aria-pressed='true'] .mono {
+    color: var(--ink);
+  }
+  .feature__tab:active {
+    transform: scale(0.98);
+  }
+  .feature__caption {
+    min-height: 3em;
+    margin-top: 12px;
+  }
+
+  .feature__text {
+    display: grid;
+    gap: clamp(32px, 3.4vw, 48px);
+    min-width: 0;
+  }
+  .feature__summary {
+    font-size: var(--t-lead);
+    line-height: 1.5;
+  }
+  .feature__did ol {
+    margin-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .feature__did li {
+    display: grid;
+    grid-template-columns: 2.5em minmax(0, 1fr);
+    gap: 12px;
+    padding-block: 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--t-small);
+    line-height: 1.55;
+  }
+  .feature__did li .mono {
+    padding-top: 0.15em;
+  }
+  .feature__stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .feature__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* ---- The figures across the foot ---- */
+  .feature__figures {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: clamp(48px, 6vw, 88px);
+    border-top: 1px solid var(--line-2);
+  }
+  .feature__figures div {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    padding: 24px 24px 0 0;
+  }
+  .feature__figures div + div {
+    padding-left: 24px;
+    border-left: 1px solid var(--line);
+  }
+  .feature__figures dd {
+    order: -1;
+    margin: 0;
+    font-size: var(--t-numeral);
+    line-height: 0.85;
+  }
+  .feature__figures dt {
+    max-width: 26ch;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .feature__frame:hover {
+      border-color: var(--ink);
+    }
+    .feature__frame:hover .feature__screen.is-active {
+      transform: scale(1.015);
+    }
+    .feature__tab:hover .feature__thumb {
+      opacity: 0.85;
+    }
+  }
+
+  @media (max-width: 1000px) {
+    .feature__body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .feature--flip .feature__media {
+      order: 0;
+    }
+    .feature__media {
+      position: static;
+    }
+  }
+  @media (max-width: 640px) {
+    .feature__head,
+    .feature--flip .feature__head {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .feature__heading {
+      padding-bottom: 0;
+    }
+    .feature__meta {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .feature__meta div:nth-child(odd),
+    .feature__meta div + div:nth-child(odd) {
+      padding-left: 0;
+      border-left: 0;
+    }
+    .feature__meta div + div:nth-child(n + 3) {
+      border-top: 1px solid var(--line);
+    }
+    .feature__bar {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .feature__bar span:last-child {
+      display: none;
+    }
+    .feature__figures {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .feature__figures div,
+    .feature__figures div + div {
+      grid-template-columns: 5.5em minmax(0, 1fr);
+      align-items: center;
+      padding: 18px 0;
+      border-left: 0;
+    }
+    .feature__figures div + div {
+      border-top: 1px solid var(--line);
+    }
+    .feature__figures dd {
+      font-size: var(--t-statement);
+    }
+    .feature__actions .btn {
+      flex: 1 1 auto;
+    }
+  }
+</style>
+
+<script>
+  // Switch the framed screen between the project's screenshots with the FIG. tabs. Without the
+  // script the first screen shows.
+  for (const root of document.querySelectorAll<HTMLElement>('[data-case]')) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+    const screens = [...root.querySelectorAll<HTMLImageElement>('.feature__screen')];
+    const caption = root.querySelector<HTMLElement>('[data-caption]');
+    const figLabel = root.querySelector<HTMLElement>('[data-fig]');
+    const counter = figLabel?.parentElement?.lastElementChild as HTMLElement | null;
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => {
+        tabs.forEach((other, i) => {
+          const on = i === index;
+          other.setAttribute('aria-pressed', String(on));
+          screens[i]?.classList.toggle('is-active', on);
+          if (on) screens[i]?.removeAttribute('aria-hidden');
+          else screens[i]?.setAttribute('aria-hidden', 'true');
+        });
+        if (caption && screens[index]) caption.textContent = screens[index].alt;
+        if (figLabel) figLabel.textContent = `Fig. ${String(index + 1).padStart(2, '0')}`;
+        if (counter && counter !== figLabel) counter.textContent = `${index + 1} / ${screens.length}`;
+      });
+    });
+  }
+</script>

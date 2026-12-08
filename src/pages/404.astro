@@ -11,9 +11,20 @@ const hasActivities = (await getActivities()).length > 0;
   <Navbar hasActivities={hasActivities} />
   <main id="main" class="section">
     <div class="container missing">
-      <h1>Nothing here.</h1>
-      <p class="soft">The page you followed doesn't exist, or it moved.</p>
-      <a class="button" href="/" title="Go to the home page">Back to the home page</a>
+      <p class="missing__bar mono">
+        <span><b>Error</b> / 404</span>
+        <span class="missing__rule" aria-hidden="true"></span>
+        <span class="soft">File not found</span>
+      </p>
+      <div class="missing__head">
+        <span class="missing__num cond outline" aria-hidden="true" data-rise><span>404</span></span>
+        <h1 class="missing__title display silver silver--grain" data-rise style="--d:1"><span>Nothing here.</span></h1>
+      </div>
+      <p class="missing__text" data-reveal style="--d:2">The page you followed doesn’t exist, or it moved.</p>
+      <a class="btn btn--solid" href={import.meta.env.BASE_URL} title="Go to the home page" data-reveal style="--d:3">
+        Back to the home page
+        <svg class="arrow-r" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>
+      </a>
     </div>
   </main>
   <Footer />
@@ -23,16 +34,41 @@ const hasActivities = (await getActivities()).length > 0;
   .missing {
     display: grid;
     justify-items: start;
-    gap: 20px;
-    min-height: 50svh;
     align-content: center;
+    gap: 28px;
+    min-height: 60svh;
   }
-  h1 {
-    font-size: var(--step-display);
-    line-height: 0.98;
-    letter-spacing: 0.005em;
+  .missing__bar {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
   }
-  p {
-    font-size: var(--step-lead);
+  .missing__bar b {
+    font-weight: 500;
+  }
+  .missing__rule {
+    flex: 1;
+    height: 1px;
+    background: var(--line-2);
+  }
+  .missing__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px clamp(16px, 3vw, 48px);
+  }
+  .missing__num {
+    font-size: var(--t-numeral);
+    padding-top: 0.04em;
+  }
+  .missing__title {
+    padding: 0.1em 0.06em 0.06em 0;
+    font-size: var(--t-h2);
+    line-height: 0.9;
+  }
+  .missing__text {
+    color: var(--soft);
+    font-size: var(--t-lead);
   }
 </style>

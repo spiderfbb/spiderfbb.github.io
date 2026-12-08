@@ -1,0 +1,80 @@
+---
+// The slate that opens a section, like the cover sheet of a file: a monospaced bar with the
+// section's number and a note, then the number again as an oversized outlined numeral beside the
+// condensed title. `align` mirrors it so neighbouring sections don't open the same way.
+interface Props {
+  n: number;
+  total: number;
+  label: string;
+  title: string;
+  id: string;
+  note?: string;
+  align?: 'start' | 'end';
+}
+
+const { n, total, label, title, id, note, align = 'start' } = Astro.props;
+const num = String(n).padStart(2, '0');
+const of = String(total).padStart(2, '0');
+---
+
+<header class:list={['slate', `slate--${align}`]}>
+  <div class="slate__bar mono" data-reveal>
+    <span><b>§ {num}</b> / {of}</span>
+    <span class="slate__label">{label}</span>
+    <span class="slate__rule" aria-hidden="true"></span>
+    {note && <span class="slate__note">{note}</span>}
+  </div>
+  <div class="slate__head">
+    <span class="slate__num cond outline" aria-hidden="true" data-rise><span>{num}</span></span>
+    <h2 class="slate__title cond" id={id} data-rise style="--d:1"><span>{title}</span></h2>
+  </div>
+</header>
+
+<style>
+  .slate {
+    margin-bottom: clamp(56px, 7vw, 112px);
+  }
+  .slate__bar {
+    display: flex;
+    align-items: center;
+    gap: 12px 20px;
+    color: var(--soft);
+  }
+  .slate__bar b {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .slate__label {
+    color: var(--ink);
+  }
+  .slate__rule {
+    flex: 1;
+    height: 1px;
+    background: var(--line-2);
+  }
+  .slate__head {
+    display: flex;
+    align-items: flex-end;
+    gap: clamp(16px, 2.4vw, 40px);
+    margin-top: clamp(20px, 3vw, 40px);
+  }
+  .slate--end .slate__head {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+  }
+  .slate__num {
+    flex: none;
+    font-size: var(--t-numeral);
+    padding: 0.04em 0.02em 0;
+  }
+  .slate__title {
+    min-width: 0;
+    padding: 0.06em 0 0.04em;
+    font-size: var(--t-h2);
+  }
+  @media (max-width: 560px) {
+    .slate__note {
+      display: none;
+    }
+  }
+</style>

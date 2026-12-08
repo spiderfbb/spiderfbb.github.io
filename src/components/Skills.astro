@@ -1,20 +1,23 @@
 ---
 import { skills } from '../data/profile';
 import { icons } from '../data/icons';
+import Slate from './Slate.astro';
 
-// One compact row per group: the group name, then the tools as logo pills that wrap as needed.
-// The logos share one brushed-silver gradient, like the display type.
+// The toolkit as a periodic table: every tool is an element with its number, its symbol, its logo
+// in brushed silver and its group. The group buttons above dim everything outside that group.
+interface Props {
+  n: number;
+  total: number;
+}
+
+const { n, total } = Astro.props;
+const short: Record<string, string> = { Languages: 'Lang', Frameworks: 'Frame', Tools: 'Tool', Databases: 'Data' };
+const elements = skills.flatMap((group) => group.items.map((item) => ({ ...item, group: group.group })));
 ---
 
-<section id="skills" class="section skills" aria-labelledby="skills-title">
+<section id="skills" class="section skills band-1" aria-labelledby="skills-title">
   <div class="container">
-    <div class="section-head" data-reveal>
-      <div>
-        <p class="kicker"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 3v8H3" fill="none" stroke="currentColor" stroke-width="1.3"></path></svg><span>Stack /</span> <b>Tools</b></p>
-        <h2 id="skills-title">Skills and tools</h2>
-        <p>Languages, frameworks and tools I work with.</p>
-      </div>
-    </div>
+    <Slate n={n} total={total} label="Toolkit" title="Skills" id="skills-title" note={`${elements.length} tools · ${skills.length} groups`} />
 
     <svg class="skills__defs" width="0" height="0" aria-hidden="true" focusable="false">
       <defs>
@@ -25,27 +28,38 @@ import { icons } from '../data/icons';
       </defs>
     </svg>
 
-    <div class="skills__groups">
+    <div class="filter" role="group" aria-label="Show one group of tools" data-filter hidden>
+      <button type="button" class="filter__btn" aria-pressed="true" data-group="all" title="Show every tool">
+        <span>All</span>
+        <span class="filter__count">{String(elements.length).padStart(2, '0')}</span>
+      </button>
       {
-        skills.map((group, g) => (
-          <div class="skills__group" data-reveal style={`--d:${g}`}>
-            <h3 class="kicker">
-              <b>{group.group}</b>
-            </h3>
-            <ul class="tools" role="list">
-              {group.items.map((skill) => (
-                <li class="tool">
-                  <svg class="tool__logo" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
-                    <path d={icons[skill.icon]} fill="url(#skills-silver)" />
-                  </svg>
-                  {skill.name}
-                </li>
-              ))}
-            </ul>
-          </div>
+        skills.map((group) => (
+          <button type="button" class="filter__btn" aria-pressed="false" data-group={group.group} title={`Show only ${group.group.toLowerCase()}`}>
+            <span>{group.group}</span>
+            <span class="filter__count">{String(group.items.length).padStart(2, '0')}</span>
+          </button>
         ))
       }
     </div>
+
+    <ol class="table" role="list" data-table>
+      {
+        elements.map((el, i) => (
+          <li class="el" data-group={el.group} data-reveal style={`--d:${i % 9}`}>
+            <span class="el__top">
+              <span class="el__n mono">{String(i + 1).padStart(2, '0')}</span>
+              <svg class="el__logo" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+                <path d={icons[el.icon]} fill="url(#skills-silver)" />
+              </svg>
+            </span>
+            <span class="el__sym cond" aria-hidden="true">{el.code}</span>
+            <span class="el__name">{el.name}</span>
+            <span class="el__group mono">{short[el.group] ?? el.group}</span>
+          </li>
+        ))
+      }
+    </ol>
   </div>
 </section>
 
@@ -63,56 +77,189 @@ import { icons } from '../data/icons';
     stop-color: var(--silver-to);
   }
 
-  .skills__group {
-    display: grid;
-    grid-template-columns: 160px minmax(0, 1fr);
-    align-items: center;
-    gap: 14px 32px;
-    padding-block: 18px;
-    border-top: 1px solid var(--line); /* taste-skill-ignore: poster hairline between groups */
-  }
-  .skills__group:last-child {
-    border-bottom: 1px solid var(--line); /* taste-skill-ignore: poster hairline */
-  }
-
-  .tools {
+  /* ---- The group buttons ---- */
+  .filter {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 6px;
+    margin-bottom: 28px;
   }
-  .tool {
+  .filter[hidden] {
+    display: none;
+  }
+  .filter__btn {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 14px;
     min-height: 44px;
-    padding: 0 18px 0 13px;
-    border: 1px solid var(--line); /* taste-skill-ignore: pill edge */
-    border-radius: 999px;
-    background: var(--surface);
-    font-size: var(--step-small);
-    font-weight: 500;
-    line-height: 1.2;
-    white-space: nowrap;
-    transition: background-color var(--t-hover) ease, border-color var(--t-hover) ease;
+    padding: 0 16px;
+    border: 1px solid var(--line-2);
+    background: transparent;
+    color: var(--soft);
+    font-family: var(--f-mono);
+    font-size: var(--t-meta);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition:
+      color var(--t-hover) ease,
+      background-color var(--t-hover) ease,
+      border-color var(--t-hover) ease,
+      transform var(--t-press) var(--ease-out);
   }
-  .tool__logo {
-    flex: none;
-    transition: transform 400ms var(--ease-out);
+  .filter__count {
+    color: var(--faint);
+    transition: color var(--t-hover) ease;
+  }
+  .filter__btn[aria-pressed='true'] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--black);
+  }
+  .filter__btn[aria-pressed='true'] .filter__count {
+    color: var(--black);
+  }
+  .filter__btn:active {
+    transform: scale(0.97);
   }
   @media (hover: hover) and (pointer: fine) {
-    .tool:hover {
-      background: var(--tone);
-      border-color: var(--tone-2);
+    .filter__btn:hover {
+      border-color: var(--ink);
+      color: var(--ink);
     }
-    .tool:hover .tool__logo {
-      transform: scale(1.15);
+    .filter__btn[aria-pressed='true']:hover {
+      color: var(--black);
     }
   }
 
-  @media (max-width: 700px) {
-    .skills__group {
-      grid-template-columns: minmax(0, 1fr);
-      padding-block: 20px;
+  /* ---- The table: ruled cells that share their borders ---- */
+  .table {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    padding: 0 1px 1px 0;
+  }
+  .el {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto 1fr auto auto;
+    gap: 4px;
+    min-height: clamp(148px, 12.5vw, 176px);
+    margin: 0 -1px -1px 0;
+    padding: 12px 12px 14px;
+    border: 1px solid var(--line-2);
+    isolation: isolate;
+  }
+  /* The cell's own light (hover, chosen group), on a layer so the entrance can keep its transition. */
+  .el::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--char-2);
+    opacity: 0;
+    transition: opacity 400ms var(--ease-out);
+  }
+  .el > * {
+    transition: opacity 400ms var(--ease-out);
+  }
+  .el__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  .el__n {
+    color: var(--soft);
+  }
+  .el__logo {
+    flex: none;
+    transition: transform 500ms var(--ease-out), opacity 400ms var(--ease-out);
+  }
+  .el__sym {
+    align-self: center;
+    font-size: var(--t-statement);
+    line-height: 0.9;
+    text-transform: none;
+    letter-spacing: 0;
+    transition: transform 500ms var(--ease-out), opacity 400ms var(--ease-out);
+  }
+  .el__name {
+    font-size: var(--t-small);
+    font-weight: 500;
+    line-height: 1.25;
+  }
+  .el__group {
+    color: var(--soft);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .el:hover::before {
+      opacity: 1;
+    }
+    .el:hover .el__n {
+      color: var(--ember);
+    }
+    .el:hover .el__sym {
+      transform: translateX(6px);
+    }
+    .el:hover .el__logo {
+      transform: rotate(-8deg) scale(1.15);
+    }
+  }
+  /* A group is chosen: the rest fade back. */
+  .table[data-only] .el:not([data-on]) > * {
+    opacity: 0.14;
+  }
+  .table[data-only] .el[data-on]::before {
+    opacity: 0.6;
+  }
+
+  @media (max-width: 1240px) {
+    .table {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 760px) {
+    .table {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 560px) {
+    .table {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .el {
+      padding: 10px 9px 11px;
+    }
+    .el__name {
+      font-size: var(--t-meta);
+    }
+    .el__logo {
+      width: 16px;
+      height: 16px;
+    }
+    .filter__btn {
+      flex: 1 1 auto;
+      justify-content: space-between;
+      padding: 0 12px;
     }
   }
 </style>
+
+<script>
+  // Pick a group: its tools stay lit and the rest fade back. Without the script every tool shows
+  // and the buttons stay hidden.
+  const filter = document.querySelector<HTMLElement>('[data-filter]');
+  const table = document.querySelector<HTMLElement>('[data-table]');
+  if (filter && table) {
+    filter.hidden = false;
+    const buttons = [...filter.querySelectorAll<HTMLButtonElement>('[data-group]')];
+    const cells = [...table.querySelectorAll<HTMLElement>('.el')];
+    buttons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const group = button.dataset.group;
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+        table.toggleAttribute('data-only', group !== 'all');
+        cells.forEach((cell) => cell.toggleAttribute('data-on', cell.dataset.group === group));
+      });
+    });
+  }
+</script>

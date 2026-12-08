@@ -4,144 +4,215 @@ import { render, type CollectionEntry } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Navbar from '../../components/Navbar.astro';
 import Footer from '../../components/Footer.astro';
+import Slate from '../../components/Slate.astro';
+import { icons, stackIcons } from '../../data/icons';
 import { getActivities, getProjects } from '../../lib/content';
 
 export async function getStaticPaths() {
   const projects = await getProjects();
   return projects.map((project, i) => ({
     params: { slug: project.id },
-    props: { project, next: projects[(i + 1) % projects.length] },
+    props: { project, next: projects[(i + 1) % projects.length], index: i, total: projects.length },
   }));
 }
 
 interface Props {
   project: CollectionEntry<'projects'>;
   next: CollectionEntry<'projects'>;
+  index: number;
+  total: number;
 }
 
-const { project, next } = Astro.props;
-const { title, kind, summary, client, role, team, year, ongoing, stack, links, screenshots } = project.data;
+const { project, next, index, total } = Astro.props;
+const { title, kind, summary, client, role, team, year, ongoing, stack, links, screenshots, figures, contribution } =
+  project.data;
 const { Content } = await render(project);
 const hasActivities = (await getActivities()).length > 0;
 const [first, ...rest] = screenshots;
+const pad = (n: number) => String(n).padStart(2, '0');
+const yearText = ongoing ? `${year} – now` : String(year);
+const address = links.demo ? new URL(links.demo).host : `${project.id} / ${kind.toLowerCase()}`;
+const base = import.meta.env.BASE_URL;
+const chapters = rest.length > 0 ? 2 : 1;
 
-const facts = [
+const meta = [
+  { label: 'Year', value: ongoing ? `${yearText}, in development` : yearText, live: ongoing },
   { label: 'Client', value: client },
   { label: 'My role', value: role },
   ...(team ? [{ label: 'Team', value: team }] : []),
-  { label: 'Year', value: ongoing ? `${year} – Present (in development)` : String(year) },
 ];
 ---
 
 <Base title={title} description={summary} type="article">
   <Navbar hasActivities={hasActivities} />
   <main id="main">
-    <section class="section project-head">
+    <section class="head" aria-labelledby="project-title">
       <div class="container">
-        <a class="back" href="/#projects" title="Back to all projects">
-          <span aria-hidden="true">←</span> All projects
-        </a>
-        <h1 class="project-head__title">{title}</h1>
-        <p class="project-head__kind accent">{kind}</p>
-        <p class="project-head__summary">{summary}</p>
-        {
-          links.demo && (
-            <div class="project-head__links">
-              <a class="button" href={links.demo} rel="noopener" target="_blank" title="Open the live app in a new tab">
-                Visit the live app
-                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 11L11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>
+        <div class="head__strip mono">
+          <a class="head__back" href={`${base}#projects`} title="Back to all projects">
+            <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M12 7H2M6 3L2 7l4 4" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>
+            All work
+          </a>
+          <span class="soft">Case <b>{pad(index + 1)}</b> / {pad(total)}</span>
+        </div>
+
+        <p class="head__kind mono soft" data-reveal>{kind}</p>
+        <h1 class="head__title display silver silver--grain" id="project-title" data-rise style="--d:1"><span>{title}</span></h1>
+
+        <dl class="head__meta" data-reveal style="--d:2">
+          {
+            meta.map((item) => (
+              <div>
+                <dt class="mono soft">{item.label}</dt>
+                <dd>
+                  {item.live && <span class="live" aria-hidden="true" />}
+                  {item.value}
+                </dd>
+              </div>
+            ))
+          }
+        </dl>
+
+        <div class="head__lead" data-reveal style="--d:3">
+          <p>{summary}</p>
+          {
+            links.demo && (
+              <a class="btn btn--solid" href={links.demo} rel="noopener" target="_blank" title={`Open ${title} in a new tab`}>
+                Visit the live site
+                <svg class="arrow-ur" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 11L11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>
               </a>
-            </div>
+            )
+          }
+        </div>
+
+        <figure class="frame" data-wipe>
+          <figcaption class="frame__bar mono">
+            <span>Fig. 01</span>
+            <span class="frame__address">{address}</span>
+          </figcaption>
+          <Image
+            class="shot frame__img"
+            src={first.src}
+            alt={first.alt}
+            widths={[640, 1000, 1400, 2000]}
+            sizes="(min-width: 1320px) 1320px, 100vw"
+            quality={80}
+            format="webp"
+            loading="eager"
+          />
+        </figure>
+
+        {
+          figures.length > 0 && (
+            <dl class="figures">
+              {figures.map((figure, i) => (
+                <div data-reveal style={`--d:${i}`}>
+                  <dt class="mono soft">{figure.label}</dt>
+                  <dd class="cond">{figure.value}</dd>
+                </div>
+              ))}
+            </dl>
           )
         }
       </div>
     </section>
 
-    <div class="container">
-      <figure class="lead-media" data-reveal>
-        <Image
-          class="shot"
-          src={first.src}
-          alt={first.alt}
-          widths={[640, 1000, 1400, 2000]}
-          sizes="(min-width: 1240px) 1200px, 100vw"
-          quality={80}
-          format="webp"
-          loading="eager"
-        />
-      </figure>
-    </div>
-
-    <section class="section">
-      <div class="container project-body">
-        <aside class="facts card" data-reveal>
-          <dl>
-            {
-              facts.map((fact) => (
-                <div>
-                  <dt class="soft small">{fact.label}</dt>
-                  <dd>{fact.value}</dd>
-                </div>
-              ))
-            }
-          </dl>
-          <div>
-            <p class="soft small">Built with</p>
-            <ul class="chips" role="list">
-              {stack.map((tech) => <li class="chip">{tech}</li>)}
+    <section class="section" aria-labelledby="story-title">
+      <div class="container">
+        <Slate n={1} total={chapters} label="Case study" title="How it was built" id="story-title" note={title} />
+        <div class="body">
+          <aside class="facts" data-reveal>
+            <div>
+            <p class="mono soft">Built with</p>
+            <ul class="facts__stack" role="list">
+              {
+                stack.map((tech) => {
+                  const icon = stackIcons[tech];
+                  return (
+                    <li class="tag">
+                      {icon && (
+                        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
+                          <path d={icons[icon]} fill="currentColor" />
+                        </svg>
+                      )}
+                      {tech}
+                    </li>
+                  );
+                })
+              }
             </ul>
+            </div>
+            {
+              contribution.length > 0 && (
+                <div class="facts__did">
+                  <p class="mono soft">What I did</p>
+                  <ol role="list">
+                    {contribution.map((line, i) => (
+                      <li>
+                        <span class="mono soft">{pad(i + 1)}</span>
+                        <span>{line}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )
+            }
+          </aside>
+          <div class="prose" data-reveal style="--d:1">
+            <Content />
           </div>
-        </aside>
-        <div class="prose" data-reveal style="--d:1">
-          <Content />
         </div>
       </div>
     </section>
 
     {
       rest.length > 0 && (
-        <section class="section section--band" aria-labelledby="screens-title">
+        <section class="section band-1 band-grid" aria-labelledby="screens-title">
           <div class="container">
-            <div class="section-head" data-reveal>
-              <div>
-                <p class="kicker"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 3v8H3" fill="none" stroke="currentColor" stroke-width="1.3"></path></svg><span>Gallery /</span> <b>Highlights</b></p>
-                <h2 id="screens-title">Highlights</h2>
-                <p>A closer look at the best parts.</p>
-              </div>
-            </div>
+            <Slate n={2} total={chapters} label="Gallery" title="Highlights" id="screens-title" note={`${rest.length} figures`} align="end" />
             <ul role="list" class="gallery">
-              {
-                rest.map((shot, i) => (
-                  <li data-reveal style={`--d:${i % 2}`}>
-                    <figure>
+              {rest.map((shot, i) => (
+                <li>
+                  <figure>
+                    <div class="gallery__frame" data-wipe>
                       <Image
                         class="shot"
                         src={shot.src}
                         alt={shot.alt}
-                        widths={[480, 800, 1200]}
-                        sizes="(min-width: 900px) 600px, 100vw"
+                        widths={[640, 1000, 1400, 2000]}
+                        sizes="(min-width: 1320px) 1320px, 100vw"
                         quality={78}
                         format="webp"
                         loading="lazy"
                       />
-                      <figcaption class="small soft">{shot.alt}</figcaption>
-                    </figure>
-                  </li>
-                ))
-              }
+                    </div>
+                    <figcaption data-reveal>
+                      <span class="mono">Fig. {pad(i + 2)}</span>
+                      <span class="small soft">{shot.alt}</span>
+                    </figcaption>
+                  </figure>
+                </li>
+              ))}
             </ul>
           </div>
         </section>
       )
     }
 
-    <section class="section">
+    <section class="section next-wrap" aria-label="Next project">
       <div class="container">
-        <a class="next card" href={`/projects/${next.id}/`} title={`Next project: ${next.data.title}`} data-reveal>
-          <span class="soft">Next project</span>
-          <span class="next__title">{next.data.title}</span>
-          <span class="next__kind soft">{next.data.kind}</span>
-          <span class="next__arrow" aria-hidden="true">→</span>
+        <a class="next" href={`${base}projects/${next.id}/`} title={`Next project: ${next.data.title}`} data-cursor="Next">
+          <span class="next__bar mono">
+            <span>Next case</span>
+            <span class="next__rule" aria-hidden="true"></span>
+            <span class="soft">{next.data.kind}</span>
+          </span>
+          <span class="next__row">
+            <span class="next__title display silver silver--grain">{next.data.title}</span>
+            <span class="next__arrow" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.2"></path></svg>
+            </span>
+          </span>
         </a>
       </div>
     </section>
@@ -150,94 +221,185 @@ const facts = [
 </Base>
 
 <style>
-  .project-head {
-    padding-bottom: clamp(40px, 5vw, 64px);
+  /* ---- Head ---- */
+  .head {
+    padding-bottom: clamp(24px, 4vw, 48px);
   }
-  .back {
+  .head__strip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding-block: 10px;
+    border-bottom: 1px solid var(--line); /* taste-skill-ignore: the dossier's header rule */
+  }
+  .head__strip b {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .head__back {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    min-height: 36px;
-    padding: 0 14px;
-    border-radius: 999px;
-    background: var(--tone);
-    font-size: var(--step-small);
+    gap: 10px;
+    min-height: 40px;
     text-decoration: none;
-    transition: background-color var(--t-hover) ease;
+  }
+  .head__back svg {
+    transition: transform 300ms var(--ease-out);
   }
   @media (hover: hover) and (pointer: fine) {
-    .back:hover {
-      background: var(--tone-2);
+    .head__back:hover svg {
+      transform: translateX(-3px);
     }
   }
-  .project-head__title {
-    margin-top: 28px;
-    font-size: var(--step-display);
-    line-height: 0.98;
-    letter-spacing: 0.005em;
+  .head__kind {
+    margin-top: clamp(48px, 7vw, 104px);
   }
-  .project-head__kind {
-    margin-top: 14px;
-    font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
-    line-height: 1.2;
-    color: var(--soft);
-    text-align: left;
+  .head__title {
+    margin-top: 12px;
+    padding: 0.1em 0.06em 0.06em 0;
+    font-size: var(--t-numeral);
+    line-height: 0.9;
   }
-  .project-head__summary {
-    max-width: 38em;
-    margin-top: 20px;
-    font-size: var(--step-lead);
-    line-height: 1.55;
+  .head__meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    margin-top: clamp(32px, 4vw, 56px);
+    border-block: 1px solid var(--line-2);
   }
-  .project-head__links {
+  .head__meta div {
+    padding: 14px 18px 16px 0;
+  }
+  .head__meta div + div {
+    padding-left: 18px;
+    border-left: 1px solid var(--line);
+  }
+  .head__meta dd {
     display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 32px;
+    align-items: center;
+    gap: 10px;
+    margin: 6px 0 0;
+    font-size: var(--t-small);
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  .head__lead {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: end;
+    gap: 24px clamp(32px, 5vw, 80px);
+    margin-block: clamp(32px, 4vw, 56px);
+  }
+  .head__lead p {
+    font-size: var(--t-lead);
+    line-height: 1.5;
+  }
+  .head__lead .btn {
+    justify-self: end;
   }
 
-  .lead-media {
-    overflow: hidden;
-    border-radius: var(--radius-lg);
-    background: var(--tone);
+  /* ---- The lead screenshot, in a square frame ---- */
+  .frame {
+    border: 1px solid var(--line-2);
+    background: var(--char-1);
   }
-  .lead-media :global(img) {
+  .frame__bar {
+    display: grid;
+    grid-template-columns: 6em minmax(0, 1fr) 6em;
+    align-items: center;
+    gap: 12px;
+    min-height: 38px;
+    padding-inline: 14px;
+    border-bottom: 1px solid var(--line-2);
+  }
+  .frame__address {
+    overflow: hidden;
+    color: var(--soft);
+    text-align: center;
+    text-overflow: ellipsis;
+    text-transform: none;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .frame :global(.frame__img) {
     width: 100%;
-    max-height: 720px;
+    max-height: 780px;
     object-fit: cover;
     object-position: top center;
+    background: var(--char-2);
   }
 
-  .project-body {
+  /* ---- Figures ---- */
+  .figures {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: clamp(48px, 6vw, 88px);
+    border-top: 1px solid var(--line-2);
+  }
+  .figures div {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    padding: 24px 24px 0 0;
+  }
+  .figures div + div {
+    padding-left: 24px;
+    border-left: 1px solid var(--line);
+  }
+  .figures dd {
+    order: -1;
+    margin: 0;
+    font-size: var(--t-numeral);
+    line-height: 0.85;
+  }
+  .figures dt {
+    max-width: 26ch;
+  }
+
+  /* ---- The write-up, with the facts held beside it ---- */
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
     align-items: start;
-    gap: clamp(32px, 6vw, 96px);
+    gap: 48px clamp(40px, 6vw, 112px);
   }
   .facts {
     position: sticky;
     top: calc(var(--nav-h) + 24px);
     display: grid;
-    gap: 24px;
-    padding: 28px;
+    gap: 36px;
   }
-  .facts dl {
+  .facts__stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .facts__did ol {
+    margin-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .facts__did li {
     display: grid;
-    gap: 18px;
+    grid-template-columns: 2.5em minmax(0, 1fr);
+    gap: 12px;
+    padding-block: 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--t-small);
+    line-height: 1.55;
   }
-  .facts dd {
-    margin: 2px 0 0;
-    font-weight: 500;
-    line-height: 1.45;
-  }
-  .facts .chips {
-    margin-top: 10px;
+  .facts__did li .mono {
+    padding-top: 0.15em;
   }
 
   .prose {
-    max-width: 40em;
-    font-size: var(--step-lead);
+    max-width: 44em;
+    font-size: var(--t-lead);
     line-height: 1.65;
+  }
+  .prose :global(p) {
+    text-align: justify;
+    hyphens: auto;
   }
   .prose :global(p),
   .prose :global(ul) {
@@ -246,85 +408,162 @@ const facts = [
   .prose :global(> :first-child) {
     margin-top: 0;
   }
+  .prose :global(> p:first-child) {
+    font-size: var(--t-h3);
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+    text-align: left;
+  }
   .prose :global(h2) {
-    margin-top: 2em;
-    font-size: var(--step-h3);
+    margin-top: 2.4em;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-2);
+    font-family: var(--f-cond);
+    font-size: var(--t-h3);
+    font-stretch: 62%;
+    font-weight: 800;
+    line-height: 0.95;
+    text-transform: uppercase;
   }
   .prose :global(ul) {
     padding-left: 1.1em;
   }
   .prose :global(li + li) {
-    margin-top: 0.5em;
+    margin-top: 0.6em;
+  }
+  .prose :global(li::marker) {
+    color: var(--ember);
   }
   .prose :global(strong) {
-    font-weight: 500;
+    font-weight: 600;
   }
   .prose :global(code) {
-    font-size: 0.9em;
+    font-family: var(--f-mono);
+    font-size: 0.85em;
   }
 
+  /* ---- Gallery: each highlight at the full width ---- */
   .gallery {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(24px, 3vw, 40px) var(--gap);
+    gap: clamp(56px, 7vw, 104px);
+  }
+  .gallery__frame {
+    border: 1px solid var(--line-2);
+    background: var(--char-2);
   }
   .gallery :global(img) {
     width: 100%;
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 16 / 9;
     object-fit: cover;
     object-position: top left;
-    border-radius: var(--radius);
-    background: var(--surface);
   }
   .gallery figcaption {
-    margin-top: 12px;
+    display: grid;
+    grid-template-columns: 6em minmax(0, 48em);
+    gap: 16px;
+    margin-top: 16px;
   }
 
+  /* ---- Next project ---- */
   .next {
-    position: relative;
     display: grid;
-    gap: 6px;
-    padding: clamp(28px, 4vw, 48px);
+    gap: clamp(20px, 3vw, 40px);
     text-decoration: none;
-    transition: transform 400ms var(--ease-out), border-color var(--t-hover) ease;
+  }
+  .next__bar {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .next__rule {
+    flex: 1;
+    height: 1px;
+    background: var(--line-2);
+  }
+  .next__row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
   }
   .next__title {
-    font-size: var(--step-h2);
-    line-height: 1.05;
-    letter-spacing: 0.005em;
-    font-family: var(--display);
-    font-weight: 400;
+    min-width: 0;
+    padding: 0.1em 0.06em 0.06em 0;
+    font-size: var(--t-numeral);
+    line-height: 0.9;
+    transition: transform 600ms var(--ease-out);
   }
   .next__arrow {
-    position: absolute;
-    right: clamp(28px, 4vw, 48px);
-    top: 50%;
-    translate: 0 -50%;
-    font-size: var(--step-h2);
-    transition: transform 400ms var(--ease-out);
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: clamp(64px, 8vw, 112px);
+    aspect-ratio: 1;
+    border: 1px solid var(--ink);
+    transition: background-color 400ms var(--ease-out), color 400ms var(--ease-out), transform 400ms var(--ease-out);
   }
   @media (hover: hover) and (pointer: fine) {
-    .next:hover {
-      border-color: var(--tone-2);
+    .next:hover .next__title {
+      transform: translateX(16px);
     }
     .next:hover .next__arrow {
-      transform: translateX(8px);
+      background: var(--ember);
+      border-color: var(--ember);
+      color: var(--black);
     }
   }
 
-  @media (max-width: 860px) {
-    .project-body {
+  @media (max-width: 900px) {
+    .head__lead,
+    .body {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .head__lead .btn {
+      justify-self: start;
     }
     .facts {
       position: static;
       order: 2;
     }
-    .gallery {
+  }
+  @media (max-width: 640px) {
+    .head__meta {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .head__meta div:nth-child(odd),
+    .head__meta div + div:nth-child(odd) {
+      padding-left: 0;
+      border-left: 0;
+    }
+    .head__meta div + div:nth-child(n + 3) {
+      border-top: 1px solid var(--line);
+    }
+    .frame__bar {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .figures {
       grid-template-columns: minmax(0, 1fr);
     }
-    .next__arrow {
-      display: none;
+    .figures div,
+    .figures div + div {
+      grid-template-columns: 5.5em minmax(0, 1fr);
+      align-items: center;
+      padding: 18px 0;
+      border-left: 0;
+    }
+    .figures div + div {
+      border-top: 1px solid var(--line);
+    }
+    .figures dd {
+      font-size: var(--t-statement);
+    }
+    .gallery figcaption {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+    }
+    .next__row {
+      flex-direction: column;
+      align-items: flex-start;
     }
   }
 </style>
